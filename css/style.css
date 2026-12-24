@@ -1,0 +1,42 @@
+:root{--bg:#F0B4C2;--ink:#3A0F1C;--muted:rgba(58,15,28,.82);--line:rgba(58,15,28,.16);--card:rgba(255,255,255,.36);--word:rgba(255,255,255,.34);--dot:#E0735A}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+input[type=search]::-webkit-search-cancel-button{display:none}
+#q::placeholder{color:var(--muted);opacity:1}
+label:focus-within,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mode{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .3s,color .3s}
+.mode[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.word{position:absolute;left:50%;top:0;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:clamp(110px,16vw,250px);line-height:1;letter-spacing:-.03em;color:var(--word);opacity:0;transition:opacity .7s ease}
+.word.on{opacity:1}
+.slide{position:absolute;inset:0;margin:auto;max-width:86%;max-height:86%;object-fit:contain;filter:drop-shadow(0 28px 36px rgba(0,0,0,.32));opacity:0;transform:translateX(14%) scale(.8) rotate(8deg);transition:opacity .6s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.slide.before{transform:translateX(-14%) scale(.8) rotate(-8deg)}
+.slide.on{opacity:1;transform:none}
+.ing{flex:0 0 170px;box-sizing:border-box;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.ing i{font-family:'Cormorant Garamond',serif;font-size:30px;line-height:1}
+.ing b{font-size:16px;font-weight:600;line-height:1.3}
+.ing small{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.ing small::before{content:"";flex:0 0 6px;height:6px;border-radius:50%;background:var(--role)}
+.fit{display:flex;align-items:center;gap:8px;font-size:14px}
+/* Máy không hỗ trợ WebGL: ẩn tủ 3D, hiện danh sách món dạng nút */
+.no-3d #cab-box,.no-3d #swipe-hint{display:none}
+.no-3d #item-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
+.no-3d #item-list button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+body{margin:0}
+a{color:inherit}
+button{font-family:inherit;color:inherit}
+@media (max-width:900px){
+.m-hide{display:none!important}
+.cab3d{aspect-ratio:4/5!important;max-height:none!important}
+.grid{flex-direction:column!important;align-items:stretch!important;gap:18px!important;padding:0 16px 24px!important}
+.center{order:-1;height:290px!important;flex:0 0 auto!important}
+.left{text-align:center;align-items:center!important}
+.left h1{font-size:42px!important}
+.card{flex:0 0 auto!important;width:auto!important}
+.word{font-size:27vw!important;top:110px!important}
+.ing{flex-basis:140px;padding:14px;gap:8px}
+.ing i{font-size:24px}
+.ing b{font-size:15px}
+.mode{padding:0 13px}
+}
+@media (min-width:901px){.d-only{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
