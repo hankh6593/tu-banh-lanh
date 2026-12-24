@@ -4,17 +4,11 @@ Web giới thiệu bánh và mứt không đường / ít đường, với tủ 
 
 ## Sửa nội dung
 
-Mọi thông tin nằm trong `js/data.js`:
+Mở trang admin: https://hankh6593.github.io/tu-banh-lanh/admin.html
 
-- `SHOP`: Zalo, khu vực giao, Facebook
-- `PRODUCTS`: tên, mô tả, giá, dinh dưỡng, nguyên liệu, màu nền từng món
-- `LAYOUTS`: món nào nằm ở tầng nào khi xếp theo loại bánh / mục đích ăn / loại đường
+Lần lưu đầu tiên trang sẽ hỏi mã GitHub (fine-grained token, chỉ repo này, quyền **Contents: Read and write**). Mã chỉ nằm trong trình duyệt của bạn. Không ghi mã vào repo.
 
-Mục nào để `null` thì web hiện "Đang cập nhật".
-
-**Đổi ảnh:** chép ảnh đã tách nền (`.webp` hoặc `.png` nền trong suốt, cạnh dài khoảng 760px) vào `images/`, rồi sửa `image` của món đó.
-
-**Thêm món:** thêm một mục vào `PRODUCTS`, rồi thêm `id` của món vào một tầng trong **cả ba** kiểu xếp ở `LAYOUTS`.
+Dữ liệu nằm trong `data.json`, ảnh nằm trong `images/`. Mỗi lần lưu là một commit, nên lấy lại bản cũ được.
 
 ## Chạy thử trên máy
 

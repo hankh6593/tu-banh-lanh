@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản lý – Tủ Bánh Lành</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<header><div class="wrap"><strong>Tủ Bánh Lành</strong><a href="./" target="_blank" rel="noopener">Mở web</a></div>
+<nav class="wrap" id="tabs" aria-label="Mục quản lý"></nav></header>
+<main class="wrap" id="view"><p class="hint">Đang tải…</p></main>
+<footer><div class="wrap"><span id="status" role="status"></span>
+<button type="button" class="ghost" id="preview">Xem thử</button><button type="button" class="main" id="save">Lưu lên web</button></div></footer>
+<dialog id="connect" aria-labelledby="ct">
+<form method="dialog" id="connect-form">
+<h2 id="ct">Kết nối GitHub</h2>
+<p>Chỉ cần làm một lần. Mã này cho phép trang admin ghi vào web của bạn.</p>
+<ol>
+<li>Mở <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Admin%20Tu%20Banh%20Lanh&amp;target_name=hankh6593&amp;expires_in=90&amp;contents=write">trang tạo mã của GitHub</a>.</li>
+<li>Mục <b>Repository access</b>: chọn <b>Only select repositories</b>, rồi chọn <b>tu-banh-lanh</b>.</li>
+<li>Mục <b>Permissions</b>: thêm <b>Contents</b>, để <b>Read and write</b>.</li>
+<li>Bấm <b>Generate token</b>, chép mã và dán vào đây.</li>
+</ol>
+<label class="f"><span>Mã GitHub</span><input id="token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+<label class="check"><input type="checkbox" id="remember"> Nhớ trên máy này (chỉ chọn nếu là máy riêng của bạn)</label>
+<p class="err" id="connect-err" role="alert"></p>
+<div class="row end"><button type="button" class="ghost" id="connect-cancel">Để sau</button><button type="submit" class="main">Kết nối và lưu</button></div>
+</form>
+</dialog>
+<script src="js/admin.js"></script>
+</body>
+</html>

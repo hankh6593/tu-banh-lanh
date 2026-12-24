@@ -1,4 +1,27 @@
-(function () {
+// Nội dung nằm trong data.json. Mở index.html?preview để xem bản nháp chưa lưu của trang admin.
+async function loadData() {
+  if (new URLSearchParams(location.search).has('preview')) {
+    try {
+      const d = JSON.parse(localStorage.getItem('tbl-draft'));
+      d.data.products.forEach((p) => { if (d.images[p.image]) p.image = d.images[p.image]; });
+      const note = document.createElement('div');
+      note.textContent = 'Bản xem thử, chưa lưu lên web';
+      note.style.cssText = 'position:sticky;top:0;z-index:9;padding:10px;text-align:center;background:#2B2118;color:#fff;font:600 13px sans-serif';
+      document.body.prepend(note);
+      return d.data;
+    } catch (e) { console.warn('Không có bản nháp', e); }
+  }
+  const r = await fetch('data.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('data.json ' + r.status);
+  return r.json();
+}
+loadData().then(({ shop: SHOP, products, layouts }) => {
+  const PRODUCTS = products.filter((p) => p.visible !== false);
+  if (!PRODUCTS.length) throw new Error('Chưa có món nào đang hiện');
+  // bỏ món đang ẩn và các tầng trống
+  const LAYOUTS = Object.fromEntries(Object.entries(layouts).map(([k, tiers]) => [k, tiers
+    .map((t) => ({ label: t.label, ids: t.ids.filter((id) => PRODUCTS.some((p) => p.id === id)) }))
+    .filter((t) => t.ids.length)]));
   const $ = (s) => document.querySelector(s), $$ = (s) => Array.from(document.querySelectorAll(s));
   const SWEET = { none: ['Không đường', '#7FB069'], diet: ['Đường ăn kiêng', '#8FB3E8'], fruit: ['Đường trái cây', '#E0735A'], nectar: ['Mật hoa', '#E7B04A'] };
   const ROLE = { 'Tạo ngọt': '#E7B04A', 'Nguyên liệu chính': '#E0735A', 'Hạt & ngũ cốc': '#7FB069', 'Hương vị': '#8FB3E8' };
@@ -135,7 +158,7 @@
   const contact = $('#contact'), parts = [];
   if (SHOP.zalo) { const a = el('a', '', 'Zalo: ' + SHOP.zalo); a.href = 'https://zalo.me/' + SHOP.zalo.replace(/\D/g, ''); parts.push(a); }
   if (SHOP.delivery) parts.push('Giao: ' + SHOP.delivery);
-  if (SHOP.facebook) { const a = el('a', '', 'Facebook'); a.href = SHOP.facebook; parts.push(a); }
+  if (/^https?:\/\//.test(SHOP.facebook)) { const a = el('a', '', 'Facebook'); a.href = SHOP.facebook; parts.push(a); }
   if (!parts.length) parts.push('Thông tin liên hệ đang cập nhật');
   parts.forEach((x, k) => { if (k) contact.append(' · '); contact.append(x); });
 
@@ -166,4 +189,10 @@
   // chờ font tải xong (tối đa 2,5 giây) rồi mới vẽ chữ lên tủ
   const fonts = document.fonts ? Promise.all([600, 700, 800].map((w) => document.fonts.load(w + " 20px 'Be Vietnam Pro'", 'Bánh nướng đường'))) : Promise.resolve();
   Promise.race([fonts.catch(() => {}), new Promise((r) => setTimeout(r, 2500))]).then(() => { ready = true; render(); });
-})();
+}).catch((e) => {
+  console.error(e);
+  const m = document.createElement('p');
+  m.textContent = 'Chưa tải được danh sách món. Bạn tải lại trang giúp tiệm nhé.';
+  m.style.cssText = 'text-align:center;padding:24px';
+  document.querySelector('#cab-box').replaceWith(m);
+});
