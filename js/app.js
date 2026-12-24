@@ -11,6 +11,16 @@ async function loadData() {
       return d.data;
     } catch (e) { console.warn('Không có bản nháp', e); }
   }
+  const { url, key } = window.TIEM || {};
+  if (url && key) {
+    try {
+      const r = await fetch(url + '/rest/v1/site_content?id=eq.1&select=data', {
+        cache: 'no-store', signal: AbortSignal.timeout(5000), headers: { apikey: key, Accept: 'application/vnd.pgrst.object+json' }
+      });
+      if (r.ok) return (await r.json()).data;
+      console.warn('Supabase ' + r.status);
+    } catch (e) { console.warn('Không gọi được Supabase, dùng bản dự phòng', e); }
+  }
   const r = await fetch('data.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error('data.json ' + r.status);
   return r.json();
@@ -146,7 +156,7 @@ loadData().then(({ shop: SHOP, products, layouts }) => {
   P.forEach((p) => {
     $('#words').append(el('div', 'word', p.word));
     const img = el('img', 'slide');
-    img.src = p.image; img.alt = p.name;
+    img.crossOrigin = 'anonymous'; img.src = p.image; img.alt = p.name;
     $('#slides').append(img);
   });
   MODES.forEach(([id, label]) => {

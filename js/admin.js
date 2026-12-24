@@ -1,14 +1,15 @@
 (function () {
-  const REPO = 'hankh6593/tu-banh-lanh', BRANCH = 'main', API = 'https://api.github.com/repos/' + REPO;
+  if (window.top !== window.self) { document.body.textContent = 'Trang này không mở được trong khung của web khác.'; return; }
+  const CFG = window.TIEM || {}, BUCKET = 'anh-mon', IDLE_MINUTES = 30;
   const SWEET = { none: 'Không đường', diet: 'Đường ăn kiêng', fruit: 'Đường trái cây', nectar: 'Mật hoa' };
   const ROLES = ['Nguyên liệu chính', 'Tạo ngọt', 'Hạt & ngũ cốc', 'Hương vị'];
   const FITS = ['Người ăn healthy', 'Mẹ bầu TĐTK', 'Người tiểu đường'];
   const MODES = { cat: 'Loại bánh', goal: 'Mục đích ăn', sugar: 'Loại đường' };
   const NUT = { sugar: 'Đường / 100g (g)', carb: 'Carb / phần ăn (g)', gi: 'Chỉ số GI', weight: 'Khối lượng (g)' };
-  const DRAFT = 'tbl-draft', TOKEN = 'tbl-token';
+  const DRAFT = 'tbl-draft', KEEP = 'tbl-keep';
   const $ = (s) => document.querySelector(s), view = $('#view');
-  // images: ảnh mới chưa lưu, đường dẫn -> dataURL. baseSha: phiên bản data.json lúc mở, để phát hiện sửa trùng.
-  let data, images = {}, baseSha = '', savedJson = '', saving = false, askDraft = null;
+  // images: ảnh mới chưa lưu, đường dẫn -> dataURL. baseVersion: phiên bản trên máy chủ lúc mở, để phát hiện sửa trùng.
+  let data, images = {}, baseVersion = 0, savedJson = '', saving = false, askDraft = null;
 
   const store = {
     get: (s, k) => { try { return s().getItem(k); } catch (e) { return null; } },
@@ -30,7 +31,7 @@
   }
   function status(text, cls) { $('#status').textContent = text; $('#status').className = cls || ''; }
   function changed() {
-    const ok = store.set(local, DRAFT, dirty() ? JSON.stringify({ data, images, baseSha }) : null);
+    const ok = store.set(local, DRAFT, dirty() ? JSON.stringify({ data, images, baseVersion }) : null);
     if (saving) return;
     status(!dirty() ? 'Mọi thứ đã được lưu' : ok ? 'Có thay đổi chưa lưu lên web' : 'Có thay đổi chưa lưu. Đừng đóng trang này.');
     $('#save').disabled = !dirty();
@@ -59,11 +60,6 @@
     if (Object.values(p.nutrition).some((v) => v == null)) m.push('dinh dưỡng');
     if (!p.image) m.push('ảnh');
     return m;
-  }
-  async function gitSha(text) {
-    const b = new TextEncoder().encode(text), head = new TextEncoder().encode('blob ' + b.length + '\0');
-    const all = new Uint8Array(head.length + b.length); all.set(head); all.set(b, head.length);
-    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', all)), (x) => x.toString(16).padStart(2, '0')).join('');
   }
 
   // ----- ô nhập
@@ -251,14 +247,13 @@
 
   // ----- màn hình: thông tin tiệm
   function viewShop() {
-    const has = store.get(local, TOKEN) || store.get(session, TOKEN);
     return [h('h1', {}, 'Thông tin tiệm'), h('p', { className: 'hint' }, 'Hiện ở cuối trang web. Ô để trống sẽ được ẩn.'),
       field('Số Zalo', text(data.shop, 'zalo', { type: 'tel', placeholder: '0901 234 567' })),
       field('Khu vực giao hàng', text(data.shop, 'delivery', { placeholder: 'Nội thành TP.HCM' })),
       field('Link Facebook', text(data.shop, 'facebook', { type: 'url', placeholder: 'https://facebook.com/…' })),
-      h('h2', {}, 'Kết nối GitHub'),
-      h('p', { className: 'hint' }, has ? 'Máy này đã kết nối.' : 'Chưa kết nối. Trang sẽ hỏi mã khi bạn bấm Lưu lần đầu.'),
-      has && h('button', { type: 'button', className: 'danger', onclick: () => { store.set(local, TOKEN, null); store.set(session, TOKEN, null); draw(); } }, 'Ngắt kết nối trên máy này')];
+      h('h2', {}, 'Tài khoản'), h('p', { className: 'hint' }, 'Đang đăng nhập: ' + user.email),
+      mfaBox(),
+      h('p', {}, h('button', { type: 'button', onclick: () => logout('all') }, 'Đăng xuất khỏi mọi máy'))];
   }
 
   function draw() {
@@ -267,7 +262,7 @@
     $('#tabs').replaceChildren(...[['', 'Món'], ['tang', 'Các tầng'], ['tiem', 'Thông tin tiệm']].map(([k, l]) => h('a', { href: '#' + k, 'aria-current': k === tab ? 'page' : null }, l)));
     const body = tab === 'tang' ? viewTiers() : tab === 'tiem' ? viewShop() : page === 'mon' ? viewProduct(id) : viewList();
     const notice = askDraft && h('div', { className: 'notice', role: 'status' }, 'Có bản nháp lần trước chưa lưu lên web.', h('div', { className: 'row' },
-      h('button', { type: 'button', className: 'main', onclick: () => { ({ data, images, baseSha } = askDraft); askDraft = null; changed(); draw(); } }, 'Sửa tiếp bản nháp'),
+      h('button', { type: 'button', className: 'main', onclick: () => { ({ data, images, baseVersion } = askDraft); askDraft = null; changed(); draw(); } }, 'Sửa tiếp bản nháp'),
       h('button', { type: 'button', onclick: () => { askDraft = null; changed(); draw(); } }, 'Bỏ bản nháp')));
     view.replaceChildren(...[notice, body].flat(3).filter(Boolean));
     view.inert = false;
@@ -290,31 +285,17 @@
     if (data.shop.facebook && !/^https?:\/\/\S+$/.test(data.shop.facebook)) return ['Link Facebook cần bắt đầu bằng https://'];
     return null;
   }
-  async function gh(token, path, opt) {
-    const r = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', ...(token && { Authorization: 'Bearer ' + token }) } });
-    if (r.ok) return r.json();
-    const e = new Error('GitHub ' + r.status); e.code = r.status; throw e;
-  }
-  const post = (body, method) => ({ method: method || 'POST', body: JSON.stringify(body) });
-  async function commit(token) {
-    const json = toJson(data), head = (await gh(token, '/git/ref/heads/' + BRANCH)).object.sha;
-    const base = await gh(token, '/git/commits/' + head), tree = await gh(token, '/git/trees/' + base.tree.sha + '?recursive=1');
-    const cur = tree.tree.find((f) => f.path === 'data.json');
-    if (cur && cur.sha !== baseSha) { const e = new Error('conflict'); e.code = 'conflict'; throw e; }
-    const used = new Set(data.products.map((p) => p.image)), files = [{ path: 'data.json', mode: '100644', type: 'blob', content: json }];
-    for (const [path, url] of Object.entries(images)) {
-      if (!used.has(path)) continue;
-      const blob = await gh(token, '/git/blobs', post({ content: url.split(',')[1], encoding: 'base64' }));
-      files.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+  async function upload() {
+    for (const p of data.products) {
+      const url = images[p.image];
+      if (!url) continue;
+      const old = p.image, name = old.split('/').pop(), type = url.slice(5, url.indexOf(';'));
+      const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0));
+      const { error } = await sb.storage.from(BUCKET).upload(name, new Blob([bytes], { type }), { contentType: type, cacheControl: '31536000' });
+      if (error && !/exist/i.test(error.message)) throw error;
+      p.image = sb.storage.from(BUCKET).getPublicUrl(name).data.publicUrl;
+      delete images[old];
     }
-    // dọn ảnh cũ không còn món nào dùng
-    JSON.parse(savedJson).products.forEach((p) => {
-      if (p.image && !used.has(p.image) && tree.tree.some((f) => f.path === p.image)) files.push({ path: p.image, mode: '100644', type: 'blob', sha: null });
-    });
-    const t = await gh(token, '/git/trees', post({ base_tree: base.tree.sha, tree: files }));
-    const c = await gh(token, '/git/commits', post({ message: 'Cập nhật nội dung từ trang admin', tree: t.sha, parents: [head] }));
-    await gh(token, '/git/refs/heads/' + BRANCH, post({ sha: c.sha, force: false }, 'PATCH'));
-    return json;
   }
   async function save() {
     if (saving || askDraft) return;
@@ -322,68 +303,196 @@
     if (wrong) { status('Có ô số nhập chưa đúng.', 'bad'); wrong.focus(); return; }
     const bad = check();
     if (bad) { status(bad[0], 'bad'); if (bad[1]) location.hash = 'mon/' + bad[1]; return; }
-    const token = store.get(local, TOKEN) || store.get(session, TOKEN);
-    if (!token) { openConnect(''); return; }
     saving = true; $('#save').disabled = true; view.inert = true; status('Đang lưu…');
     try {
-      const json = await commit(token);
-      savedJson = json; baseSha = await gitSha(json); saving = false; changed();
-      status('Đã lưu. Web sẽ cập nhật sau 1–2 phút.', 'good');
-      watch(json);
+      await upload();
+      const { data: rows, error } = await sb.from('site_content').update({ data }).eq('id', 1).eq('version', baseVersion).select('version');
+      if (error) throw error;
+      if (!rows.length) {
+        const now = await sb.from('site_content').select('version').eq('id', 1).single();
+        throw Object.assign(new Error(), { code: now.data && now.data.version !== baseVersion ? 'conflict' : 'denied' });
+      }
+      baseVersion = rows[0].version; savedJson = toJson(data); saving = false; changed();
+      status('Đã lưu. Khách tải lại web là thấy.', 'good');
     } catch (e) {
-      saving = false; $('#save').disabled = false;
-      if (e.code === 401) { store.set(local, TOKEN, null); store.set(session, TOKEN, null); openConnect('Mã không đúng hoặc đã hết hạn. Bạn tạo mã mới nhé.'); status('Chưa lưu được', 'bad'); }
-      else if (e.code === 403 || e.code === 404) { store.set(local, TOKEN, null); store.set(session, TOKEN, null); openConnect('Mã này chưa có quyền ghi. Kiểm tra lại bước 2 và bước 3.'); status('Chưa lưu được', 'bad'); }
-      else if (e.code === 'conflict' || e.code === 409 || e.code === 422) status('Web đã được sửa từ nơi khác sau khi bạn mở trang này. Tải lại trang rồi nhập lại để không ghi đè.', 'bad');
+      console.error(e); saving = false; changed();
+      if (e.code === 'conflict') status('Nội dung đã được sửa từ máy khác. Tải lại trang rồi nhập lại để không ghi đè.', 'bad');
+      else if (e.code === 'denied' || e.code === '42501' || /row-level security/.test(e.message)) status('Tài khoản này không có quyền lưu, hoặc cần đăng nhập lại.', 'bad');
       else status('Chưa lưu được, có thể do mạng. Bản nháp vẫn còn, bạn thử lại nhé.', 'bad');
     }
     view.inert = false;
   }
-  function watch(json, n = 0) { // báo khi web thật đã đổi
-    if (n > 30) return;
-    setTimeout(async () => {
-      if (savedJson !== json) return;
-      try {
-        const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-        if (r.ok && await r.text() === json) { if (!dirty()) status('Web đã cập nhật xong', 'good'); return; }
-      } catch (e) { /* thử lại */ }
-      watch(json, n + 1);
-    }, 10000);
-  }
-  function openConnect(msg) { $('#connect-err').textContent = msg; $('#token').value = ''; $('#connect').showModal(); }
-  $('#connect-cancel').onclick = () => $('#connect').close();
-  $('#connect-form').addEventListener('submit', (e) => {
-    const t = $('#token').value.trim();
-    if (!/^(github_pat_|ghp_)\w+$/.test(t)) { e.preventDefault(); $('#connect-err').textContent = 'Mã GitHub thường bắt đầu bằng github_pat_. Bạn chép lại đủ mã nhé.'; return; }
-    store.set($('#remember').checked ? local : session, TOKEN, t);
-    setTimeout(save);
-  });
   $('#save').onclick = save;
   $('#preview').onclick = () => {
     if (askDraft) return;
     if (dirty() && !store.get(local, DRAFT)) { status('Máy không đủ chỗ để xem thử. Bạn lưu lên web rồi xem nhé.', 'bad'); return; }
     window.open(dirty() ? './?preview' : './', '_blank');
   };
-  window.addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
-  window.addEventListener('beforeunload', (e) => { if (saving || (dirty() && !store.get(local, DRAFT))) e.preventDefault(); });
+  window.addEventListener('hashchange', () => { if (opened) { draw(); scrollTo(0, 0); } });
+  window.addEventListener('beforeunload', (e) => { if (opened && (saving || dirty() && !store.get(local, DRAFT))) e.preventDefault(); });
 
-  (async function start() {
-    try {
-      let raw;
-      try { // GitHub luôn có bản mới nhất, web thật có thể chậm vài phút
-        const r = await fetch(API + '/contents/data.json?ref=' + BRANCH, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } });
-        if (!r.ok) throw new Error(r.status);
-        raw = await r.text();
-      } catch (e) {
-        const r = await fetch('data.json', { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status);
-        raw = await r.text();
-      }
-      baseSha = await gitSha(raw); data = JSON.parse(raw); savedJson = toJson(data);
-      try { askDraft = JSON.parse(store.get(local, DRAFT)); } catch (e) { askDraft = null; }
-      if (askDraft && toJson(askDraft.data) === savedJson) askDraft = null;
-      if (askDraft) { status('Chọn bản để sửa'); $('#save').disabled = true; } else changed();
-      draw();
-    } catch (e) { console.error(e); view.replaceChildren(h('p', {}, 'Chưa tải được dữ liệu. Bạn kiểm tra mạng rồi tải lại trang nhé.')); }
+  // ----- đăng nhập
+  const card = $('#login');
+  let sb = null, user = null, recovering = false, opened = false, lastActive = Date.now();
+  // Phiên đăng nhập: mất khi đóng tab, trừ khi chọn "Giữ đăng nhập"
+  const box = {
+    getItem: (k) => store.get(session, k) || store.get(local, k),
+    setItem: (k, v) => { const keep = store.get(local, KEEP); store.set(keep ? local : session, k, v); store.set(keep ? session : local, k, null); },
+    removeItem: (k) => { store.set(local, k, null); store.set(session, k, null); }
+  };
+  function screen(title, note, fields, button, onsubmit, extra) {
+    document.body.classList.add('locked');
+    view.replaceChildren(); $('#tabs').replaceChildren();
+    const err = h('p', { className: 'err', role: 'alert' }), go = h('button', { type: 'submit', className: 'main' }, button);
+    card.replaceChildren(h('form', { onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ''; go.disabled = true;
+      try { const m = await onsubmit(); if (m) err.textContent = m; } catch (x) { console.error(x); err.textContent = 'Không kết nối được. Bạn kiểm tra mạng rồi thử lại.'; }
+      go.disabled = false;
+    } }, h('h1', {}, title), note && h('p', { className: 'hint' }, note), ...fields, err, go, extra));
+    card.hidden = false;
+    const first = card.querySelector('input'); if (first) first.focus();
+  }
+  const pass = (auto, label) => h('input', { type: 'password', autocomplete: auto, required: true, 'aria-label': label });
+  const code = () => h('input', { inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, pattern: '[0-9]{6}', required: true, title: '6 chữ số' });
+  function showLogin(note) {
+    const email = h('input', { type: 'email', autocomplete: 'username', required: true }), pw = pass('current-password', 'Mật khẩu'), keep = h('input', { type: 'checkbox' });
+    screen('Đăng nhập', note || 'Dành cho người quản lý Tủ Bánh Lành.', [field('Email', email), field('Mật khẩu', pw),
+      h('label', { className: 'check' }, keep, 'Giữ đăng nhập trên máy này')], 'Đăng nhập', async () => {
+      store.set(local, KEEP, keep.checked ? '1' : null);
+      const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
+      if (!error) return enter();
+      pw.value = '';
+      if (error.status === 429) return 'Bạn thử quá nhiều lần. Chờ vài phút rồi thử lại.';
+      if (!error.status || error.status >= 500) return 'Máy chủ chưa trả lời. Bạn thử lại sau ít phút.';
+      return 'Email hoặc mật khẩu không đúng.'; // không cho biết sai phần nào
+    }, h('button', { type: 'button', className: 'link', onclick: showForgot }, 'Quên mật khẩu?'));
+  }
+  function showForgot() {
+    const email = h('input', { type: 'email', autocomplete: 'username', required: true });
+    screen('Đặt lại mật khẩu', 'Nhập email quản lý để nhận link đặt lại mật khẩu.', [field('Email', email)], 'Gửi link', async () => {
+      const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname });
+      if (error && error.status === 429) return 'Vừa gửi rồi. Bạn chờ một lúc rồi thử lại.';
+      showLogin('Nếu email này là tài khoản quản lý, link đặt lại sẽ đến trong vài phút. Nhớ xem cả mục Spam.');
+    }, h('button', { type: 'button', className: 'link', onclick: () => showLogin() }, 'Quay lại đăng nhập'));
+  }
+  function showNewPassword() {
+    const a = pass('new-password', 'Mật khẩu mới'), b = pass('new-password', 'Nhập lại mật khẩu mới');
+    screen('Mật khẩu mới', 'Ít nhất 12 ký tự, khác mật khẩu bạn dùng ở nơi khác.', [field('Mật khẩu mới', a), field('Nhập lại', b)], 'Đổi mật khẩu', async () => {
+      if (a.value.length < 12) return 'Mật khẩu cần ít nhất 12 ký tự.';
+      if (a.value !== b.value) return 'Hai lần nhập chưa giống nhau.';
+      const { error } = await sb.auth.updateUser({ password: a.value });
+      if (error) return error.code === 'same_password' ? 'Mật khẩu mới phải khác mật khẩu cũ.' : 'Chưa đổi được. Mật khẩu có thể quá dễ đoán, hoặc link đã hết hạn.';
+      recovering = false;
+      await sb.auth.signOut({ scope: 'global' });
+      showLogin('Đã đổi mật khẩu. Bạn đăng nhập lại nhé.');
+    });
+  }
+  function showCode(factorId, then) {
+    const c = code();
+    screen('Mã xác minh', 'Mở ứng dụng xác minh trên điện thoại và nhập mã 6 số.', [field('Mã 6 số', c)], 'Xác nhận', async () => {
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: c.value });
+      if (!error) return then();
+      c.value = '';
+      return error.status === 429 ? 'Bạn thử quá nhiều lần. Chờ vài phút rồi thử lại.' : 'Mã không đúng hoặc đã hết hạn.';
+    }, h('button', { type: 'button', className: 'link', onclick: () => logout() }, 'Dùng tài khoản khác'));
+  }
+  async function logout(all) {
+    const { error } = await sb.auth.signOut({ scope: all ? 'global' : 'local' });
+    if (all && error) { status('Chưa đăng xuất được, bạn thử lại nhé.', 'bad'); return; }
+    leave(all ? 'Đã đăng xuất khỏi mọi máy.' : '');
+  }
+  function leave(note) { opened = false; user = null; showLogin(note); }
+
+  async function enter() {
+    const { data: u, error } = await sb.auth.getUser(); // hỏi máy chủ, không tin phiên lưu trên máy
+    if (error) {
+      if (error.status && error.status < 500) { await sb.auth.signOut({ scope: 'local' }); return showLogin(); }
+      return retry();
+    }
+    user = u.user;
+    const level = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level.error) return retry();
+    if (level.data.nextLevel === 'aal2' && level.data.currentLevel !== 'aal2') {
+      const f = (user.factors || []).find((x) => x.status === 'verified' && x.factor_type === 'totp');
+      return showCode(f.id, recovering ? showNewPassword : enter);
+    }
+    if (recovering) return showNewPassword();
+    const me = await sb.from('admins').select('user_id').maybeSingle();
+    if (me.error) return retry();
+    if (!me.data) { await sb.auth.signOut({ scope: 'local' }); return showLogin('Tài khoản này không có quyền quản lý.'); }
+    await open();
+  }
+  function retry() { screen('Chưa kết nối được', 'Bạn kiểm tra mạng rồi thử lại.', [], 'Thử lại', enter); }
+
+  async function open() {
+    const { data: row, error } = await sb.from('site_content').select('data, version').eq('id', 1).single();
+    if (error) return retry();
+    data = row.data; images = {}; baseVersion = row.version; savedJson = toJson(data); askDraft = null;
+    try { askDraft = JSON.parse(store.get(local, DRAFT)); } catch (e) { askDraft = null; }
+    if (askDraft && askDraft.baseSha) askDraft.baseVersion = row.version; // bản nháp từ trang admin cũ
+    if (askDraft && (!askDraft.baseVersion || toJson(askDraft.data) === savedJson)) askDraft = null;
+    card.hidden = true; card.replaceChildren(); document.body.classList.remove('locked'); opened = true; lastActive = Date.now();
+    if (askDraft) { status('Chọn bản để sửa'); $('#save').disabled = true; } else changed();
+    draw();
+  }
+
+  // ----- xác minh 2 bước
+  function mfaBox() {
+    const out = h('div', {}), err = h('p', { className: 'err', role: 'alert' });
+    const fail = (e) => { console.error(e); err.textContent = 'Chưa làm được, bạn thử lại nhé.'; out.append(err); };
+    async function show() {
+      const { data: f, error } = await sb.auth.mfa.listFactors();
+      if (error) return fail(error);
+      const on = f.totp[0];
+      out.replaceChildren(h('p', {}, h('b', {}, 'Xác minh 2 bước: ' + (on ? 'đang bật' : 'chưa bật'))),
+        h('p', { className: 'hint' }, on ? 'Mỗi lần đăng nhập cần thêm mã 6 số từ điện thoại của bạn.' : 'Nên bật: ai biết mật khẩu cũng không vào được nếu không có điện thoại của bạn.'),
+        on ? h('button', { type: 'button', className: 'danger', onclick: async () => {
+          if (!confirm('Tắt xác minh 2 bước? Tài khoản sẽ chỉ còn mật khẩu bảo vệ.')) return;
+          const r = await sb.auth.mfa.unenroll({ factorId: on.id }); if (r.error) return fail(r.error); await sb.auth.refreshSession(); show();
+        } }, 'Tắt') : h('button', { type: 'button', className: 'main', onclick: () => enroll(f.all) }, 'Bật xác minh 2 bước'));
+    }
+    async function enroll(all) {
+      for (const f of all.filter((x) => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id }); // bỏ lần bật dở
+      const { data: f, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Tu Banh Lanh ' + Date.now() });
+      if (error) return fail(error);
+      const c = code();
+      out.replaceChildren(h('form', { onsubmit: async (e) => {
+        e.preventDefault(); err.textContent = '';
+        const r = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: c.value });
+        if (r.error) { c.value = ''; err.textContent = 'Mã không đúng. Bạn thử mã mới nhất trong ứng dụng.'; return; }
+        show();
+      } }, h('p', {}, 'Cài Google Authenticator hoặc Microsoft Authenticator, rồi quét mã này.'),
+        h('img', { src: f.totp.qr_code, alt: 'Mã QR xác minh 2 bước', className: 'qr' }),
+        h('p', { className: 'hint' }, 'Đang dùng chính điện thoại này? Chọn “Nhập khóa thiết lập” trong ứng dụng và dán khóa:'),
+        h('p', {}, h('code', {}, f.totp.secret)),
+        field('Nhập mã 6 số ứng dụng đang hiện', c), err,
+        h('div', { className: 'row' }, h('button', { type: 'submit', className: 'main' }, 'Xác nhận'), h('button', { type: 'button', onclick: show }, 'Để sau'))));
+    }
+    show();
+    return out;
+  }
+
+  // Tự đăng xuất khi để yên lâu (bản nháp vẫn giữ)
+  ['pointerdown', 'keydown', 'scroll'].forEach((t) => addEventListener(t, () => { lastActive = Date.now(); }, { passive: true }));
+  function idle() {
+    if (opened && !saving && !store.get(local, KEEP) && Date.now() - lastActive > IDLE_MINUTES * 60000) { sb.auth.signOut({ scope: 'local' }); leave('Đã tự đăng xuất vì trang để yên ' + IDLE_MINUTES + ' phút. Phần đang nhập dở vẫn còn.'); }
+  }
+  setInterval(idle, 30000); document.addEventListener('visibilitychange', idle);
+  $('#logout').onclick = () => logout();
+
+  (function start() {
+    store.set(local, 'tbl-token', null); store.set(session, 'tbl-token', null); // xóa mã GitHub của bản admin cũ
+    if (!CFG.url || !CFG.key) { document.body.classList.add('locked'); view.replaceChildren(h('p', {}, 'Trang quản lý đang được cài đặt.')); return; }
+    recovering = /type=recovery/.test(location.hash);
+    const linkError = /error_code=/.test(location.hash);
+    sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { storage: box, storageKey: 'tbl-auth', flowType: 'implicit' } });
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' && opened) leave('Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé, phần đang nhập dở vẫn còn.');
+    });
+    sb.auth.getSession().then(({ data: s }) => {
+      if (recovering || linkError) history.replaceState(null, '', location.pathname);
+      if (s.session) return enter();
+      showLogin(linkError ? 'Link đã hết hạn hoặc đã dùng rồi. Bạn bấm “Quên mật khẩu?” để lấy link mới.' : '');
+    }).catch((e) => { console.error(e); showLogin(); });
   })();
 })();

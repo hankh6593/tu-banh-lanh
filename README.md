@@ -4,11 +4,18 @@ Web giới thiệu bánh và mứt không đường / ít đường, với tủ 
 
 ## Sửa nội dung
 
-Mở trang admin: https://hankh6593.github.io/tu-banh-lanh/admin.html
+Đăng nhập trang admin: https://hankh6593.github.io/tu-banh-lanh/admin.html
 
-Lần lưu đầu tiên trang sẽ hỏi mã GitHub (fine-grained token, chỉ repo này, quyền **Contents: Read and write**). Mã chỉ nằm trong trình duyệt của bạn. Không ghi mã vào repo.
+Nội dung và ảnh mới nằm trong Supabase. `data.json` là bản dự phòng, dùng khi không gọi được Supabase.
 
-Dữ liệu nằm trong `data.json`, ảnh nằm trong `images/`. Mỗi lần lưu là một commit, nên lấy lại bản cũ được.
+## Cài đặt Supabase
+
+1. Tạo dự án mới, rồi tạo **một** tài khoản ở Authentication > Users.
+2. Tắt đăng ký tài khoản mới ở Authentication > Sign In / Providers.
+3. Chạy `supabase/setup.sql` trong SQL Editor.
+4. Điền Project URL và publishable key vào `js/config.js`.
+
+Mật khẩu do Supabase kiểm tra. Quyền sửa do cơ sở dữ liệu kiểm tra (Row Level Security), không dựa vào code trên trang. Không đưa secret key hay `service_role` key vào repo này.
 
 ## Chạy thử trên máy
 
