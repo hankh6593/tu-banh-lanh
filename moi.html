@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tủ Bánh Lành – Bánh và mứt không đường, ít đường</title>
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,400;0,500;0,900;1,900&amp;display=swap">
+<link rel="stylesheet" href="css/moi.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="mark" href="#">Tủ Bánh Lành<small>Bánh và mứt ít đường</small></a>
+  <p class="cart" role="status">Giỏ: <span id="cart">0</span> món</p>
+</header>
+<main>
+  <div class="wrap intro">
+    <h1>Bánh và mứt không đường, ít đường</h1>
+    <form id="search" role="search">
+      <label class="sr" for="q">Tìm món</label>
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Tìm bánh hoặc mứt">
+      <button class="btn">Tìm</button>
+    </form>
+    <div class="modes" id="modes" role="group" aria-label="Xếp món theo"></div>
+    <div id="found" role="status" hidden><span id="found-text"></span> <button type="button" class="text" id="clear">Xem tất cả món</button></div>
+  </div>
+  <div id="sections"></div>
+  <svg class="wave" viewBox="0 0 240 24" aria-hidden="true"><path d="M2 20 L22 4 L42 20 L62 4 L82 20 L102 4 L122 20 L142 4 L162 20 L182 4 L202 20 L222 4 L238 17" fill="none" stroke="#035542" stroke-width="3"/></svg>
+  <section class="wrap sweet">
+    <h2>Vị ngọt từ đâu?</h2>
+    <dl>
+      <div><dt>Không đường</dt><dd>Chỉ có vị tự nhiên của hạt và ngũ cốc.</dd></div>
+      <div><dt>Đường ăn kiêng</dt><dd>Cỏ ngọt, erythritol hoặc la hán quả.</dd></div>
+      <div><dt>Đường trái cây</dt><dd>Chà là hoặc chuối chín.</dd></div>
+      <div><dt>Mật hoa</dt><dd>Một ít mật hoa dừa.</dd></div>
+    </dl>
+  </section>
+</main>
+<footer class="wrap"><p>Tủ Bánh Lành, TP. Hồ Chí Minh</p><p id="contact"></p></footer>
+
+<dialog id="item" aria-labelledby="i-name">
+  <div class="bar"><button type="button" class="text" id="i-close">Đóng</button><span><button type="button" class="text" id="i-prev">Món trước</button><button type="button" class="text" id="i-next">Món tiếp</button></span></div>
+  <div class="sheet">
+    <div class="stage"><div class="word" id="i-word" aria-hidden="true"></div><img id="i-img" alt=""></div>
+    <div class="info">
+      <p class="tag" id="i-sweet"></p>
+      <h2 id="i-name"></h2>
+      <p id="i-desc"></p>
+      <p class="price" id="i-price"></p>
+      <div class="buy">
+        <div class="qty"><button type="button" id="i-dec" aria-label="Giảm số lượng">−</button><span id="i-qty" aria-live="polite">1</span><button type="button" id="i-inc" aria-label="Tăng số lượng">+</button></div>
+        <button type="button" class="btn pill" id="i-add">Thêm vào giỏ</button>
+      </div>
+      <h3>Nguyên liệu</h3><ul id="i-ing"></ul>
+      <h3>Dinh dưỡng</h3><dl id="i-nut"></dl>
+      <h3>Phù hợp cho</h3><p id="i-fit"></p>
+      <p class="note">Mẹ bầu và người tiểu đường nên hỏi bác sĩ về khẩu phần phù hợp.</p>
+    </div>
+  </div>
+</dialog>
+<script src="js/config.js"></script>
+<script src="js/moi.js"></script>
+</body>
+</html>
